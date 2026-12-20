@@ -1,0 +1,20 @@
+# Build and simulation outputs
+build/
+out/
+*.vcd
+*.fst
+*.wlf
+*.fsdb
+*.log
+*.jou
+*.tmp
+# Tool-generated caches
+.cache/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+# Local editor files
+.vscode/
+.idea/

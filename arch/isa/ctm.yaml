@@ -1,0 +1,18 @@
+# CT-M pilot. All shifts in bits, all scratchpad locations in 64-byte lines.
+version: 0.2.1-draft
+word_bits: 64
+shape: [64, 64, 16]
+fields:
+  opcode: [0, 8]
+  slot: [8, 3]
+  x: [16, 15]
+  y: [32, 15]
+opcodes:
+  mma_s8_init: 0x40
+  mma_s8_add: 0x41
+  store_i32: 0x42
+status:
+  ok: 0
+  illegal: 1
+  bounds: 2
+  uninitialized: 3

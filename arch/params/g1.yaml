@@ -1,0 +1,75 @@
+project: chitensor-g1
+architecture_version: 0.2.1-draft
+silicon_target:
+  name: ChiTensor G1
+  process_compute: "3nm-class"
+  process_io: "pending-phy-and-hbm-review"
+  package: "2.5D-HBM"
+  max_board_power_w: 700
+  nominal_board_power_w: 550
+  compute_budget_w: 360
+  hbm_subsystem_budget_w: 150
+  io_and_links_budget_w: 110
+  board_and_reserve_budget_w: 80
+compute:
+  chiplets: 4
+  clusters_per_chiplet: 12
+  matrix_engines_per_cluster: 4
+  engine_grid: [2, 2]
+  comparison_grid: [4, 2]
+  vector_cores_per_cluster: 12
+  vector_lanes_per_core: 32
+  matrix_tile: "64x64"
+  target_frequency_ghz: 2.0
+  wave_size: 32
+  scratchpad_mib_per_cluster: 2
+  scratchpad_pools: 2
+  banks_per_pool: 16
+  bytes_per_bank_cycle: 16
+  accumulator_slots_per_engine: 2
+  matrix_cycles_per_k: {fp8: 1, fp16: 2, bf16: 2, tf32: 4, int8: 1}
+memory:
+  io_dies: 2
+  hbm3e_stacks: 6
+  hbm3e_gb_per_stack: 36
+  hbm_bandwidth_tbps: 7.2
+  l2_mib_total: 256
+  l2_slices_per_chiplet: 32
+  l2_bytes_per_slice_cycle: 64
+  stripe_bytes: 256
+  row_rotation_shifts: [0, 3, 7, 11, 15]
+  virtual_address_bits: 64
+  cache_line_bytes: 64
+io:
+  pcie: "6.0-x16-backward-compatible"
+  cxl: "3.1-optional"
+  ctlink_ports: 12
+  ctlink_gigabytes_per_second_per_direction_per_port: 100
+  d2d_lanes_per_direction_per_pair: 320
+  d2d_gbps_per_lane: 32
+  d2d_payload_fraction: 0.80
+partitions:
+  count: 8
+  reset_granularity: [device, partition, link, cluster]
+profiles:
+  g0:
+    purpose: "software and RTL bring-up"
+    compute: "1 cluster"
+    memory: "DDR/HBM model"
+    ctlink: "loopback only"
+    accumulator_slots: 1
+    macs_per_cycle: 64
+  g1:
+    purpose: "production architecture"
+    compute: "4 chiplets"
+    memory: "6x HBM3e"
+    ctlink: "12 ports"
+experiment:
+  cluster_grid: [3, 4]
+  panels: [2, 2]
+  k: 8192
+  output_bytes: 2
+  hbm_payload_fraction: 0.80
+  l2_payload_fraction: 0.80
+  multicast_fraction: 0.75
+  l2_resident_fraction: 0.50

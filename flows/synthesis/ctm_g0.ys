@@ -1,0 +1,7 @@
+# Run from the repository root. Keep the tile memory abstract.
+read_verilog -sv rtl/compute/matrix/ctm_g0.sv
+synth -top ctm_g0 -run :fine
+techmap
+opt
+check -assert
+stat

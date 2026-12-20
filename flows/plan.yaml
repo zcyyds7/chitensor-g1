@@ -1,0 +1,119 @@
+# Design intent only. This inventory never grants a release.
+version: 0.2.1-draft
+targets:
+  g0: {kind: prototype, count: 1, variants: [sim, fpga]}
+  g1_c: {kind: asic, count: 4, variants: [compute]}
+  g1_i: {kind: asic, count: 2, variants: [primary, secondary]}
+  hbm: {kind: supplier_stack, count: 6, variants: [hbm3e_36gb, hbm3e_24gb]}
+  interposer: {kind: passive, count: 1}
+  package: {kind: assembly, count: 1}
+  card: {kind: board, count: 1}
+  server: {kind: system, variants: [single, dual, four, eight]}
+
+# Functional domains beneath model/cmodel/src. CMake lists implemented sources.
+# memory/cache owns the instruction, scalar and vector client classes. L2 is a
+# separate instance of that module, not a second line-management implementation.
+cmodel_modules:
+  - device
+  - dispatch
+  - isa
+  - compute/wave
+  - compute/scalar
+  - compute/vector
+  - compute/matrix
+  - compute/numeric
+  - compute/lsu
+  - inference
+  - memory/scratchpad
+  - memory/cache
+  - memory/mmu
+  - memory/ordering
+  - memory/hbm
+  - memory/direct
+  - dma
+  - sync
+  - fabric
+  - ras
+
+# Entries identify handoffs, owners, dependencies, source roots and required evidence.
+stages:
+  M0:
+    owner: product_architecture
+    needs: []
+    roots: [arch/params, model/perf/src, model/perf/workloads, model/perf/configs, third_party/manifests, scripts/ci, scripts/reports]
+    evidence: [requirements, workload_trace, h200_baseline, feasibility_risks, cost_model]
+  M1A:
+    owner: architecture
+    needs: [M0]
+    roots: [arch/isa, arch/memory, arch/interconnect, arch/registers, arch/schemas, model/cmodel, software/driver/uapi]
+    evidence: [isa_and_abi, address_map, consistency_rules, golden_reference, testplan]
+  M1B:
+    owner: technology
+    needs: [M0]
+    roots: [hw/ip, hw/constraints, hw/power, hw/thermal, hw/package]
+    evidence: [pdk_and_ip_matrix, foundry_options, floorplan_envelope, bump_map, hbm_vendor_qualification, test_access]
+  M2A:
+    owner: prototyping
+    needs: [M1A]
+    roots: [fpga/boards, fpga/top, software/compiler, software/runtime, software/driver/kernel, software/firmware, tests/kernels, tests/models, scripts/build]
+    evidence: [bitstream, compiler_build, runtime_and_driver, kernel_compare, recovery_log]
+  M2B:
+    owner: rtl_design
+    needs: [M1A]
+    roots: [rtl/common, rtl/compute, rtl/interconnect, rtl/memory, rtl/io, rtl/ras, rtl/security, rtl/management, rtl/sim, verification/unit, verification/formal, verification/golden, verification/directed, verification/cocotb]
+    evidence: [block_spec, rtl_filelist, assertions, block_coverage, errors_and_stalls]
+  M2C:
+    owner: physical_architecture
+    needs: [M1B, M1A]
+    roots: [flows/synthesis, flows/pnr, flows/dft, hw/interposer]
+    evidence: [macro_mapping, trial_route, congestion, preliminary_ppa, link_budget]
+  M3:
+    owner: die_integration
+    needs: [M2B, M2C]
+    roots: [rtl/top, rtl/chiplet, rtl/dft, flows/lint, flows/cdc_rdc, verification/uvm, verification/power_aware]
+    evidence: [elaboration, lint, cdc, rdc, sdc, upf, coverage_closure, dft_rules]
+  M4A:
+    owner: system_verification
+    needs: [M2A, M3]
+    roots: [model/tlm, model/verilator, verification/emulation, verification/compliance, verification/regressions, software/libraries, software/tools, tests/system]
+    evidence: [multidie_cosim, security_review, partition_faults, boot_log, system_regression, model_correlation]
+  M4B:
+    owner: physical_design
+    needs: [M3]
+    roots: [flows/synthesis, flows/equivalence, flows/dft, flows/pnr, flows/extraction, verification/gls]
+    evidence: [mapped_netlist, scan_def, equivalence, atpg, routed_database, postfill_spef, sdf, gate_replay]
+  M4C:
+    owner: package_board
+    needs: [M1B, M3]
+    roots: [hw/interposer, hw/package, hw/board, flows/package, flows/board, silicon/test]
+    evidence: [die_to_board_connectivity, si_pi, thermomechanical, bom, probe_and_loadboard, ate_vectors]
+  M5:
+    owner: independent_signoff
+    needs: [M4A, M4B, M4C]
+    roots: [flows/sta, flows/power, flows/pv, flows/eco, flows/signoff]
+    evidence: [mcmm_sta, em_ir, power_and_thermal, drc, lvs, erc, dfm, reliability, waiver_register, review]
+  M6:
+    owner: release_engineering
+    needs: [M5]
+    roots: [flows/release]
+    evidence: [streamout_g1_c, streamout_g1_i, streamout_interposer, package_release, readback, approvals, foundry_receipt]
+  M7:
+    owner: silicon_validation
+    needs: [M6]
+    roots: [silicon/test, silicon/bringup, software/firmware, tests/system]
+    evidence: [wafer_map, known_good_die, assembly_trace, final_test, first_boot, first_kernel]
+  M8:
+    owner: quality
+    needs: [M7]
+    roots: [silicon/qualification, silicon/yield]
+    evidence: [shmoo, qualification, failure_analysis, test_correlation, bin_limits, pilot_yield]
+  M9:
+    owner: manufacturing
+    needs: [M8]
+    roots: [silicon/test, silicon/yield, flows/release, software/tools]
+    evidence: [production_test, release_bom, compatibility_matrix, serial_tracking, release_results]
+  M10:
+    owner: sustaining
+    needs: [M9]
+    roots: [silicon/sustaining, flows/eco]
+    evidence: [errata, field_returns, corrective_actions, change_requalification, retirement_plan]
