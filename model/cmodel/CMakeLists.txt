@@ -12,6 +12,7 @@ add_library(chitensor_cmodel STATIC
     src/memory/direct/direct.c
     src/compute/lsu/lsu.c
     src/inference/contract.c
+    src/dma/dma.c
 )
 add_library(ChiTensor::cmodel ALIAS chitensor_cmodel)
 target_include_directories(chitensor_cmodel PUBLIC include)
@@ -26,7 +27,7 @@ endif()
 if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     include(CTest)
     if(BUILD_TESTING)
-        foreach(module IN ITEMS device dispatch scratchpad cache mmu context ctm hbm memory lsu inference)
+        foreach(module IN ITEMS device dispatch scratchpad cache mmu context ctm hbm memory lsu inference dma)
             add_executable(test_${module} tests/test_${module}.c)
             target_link_libraries(test_${module} PRIVATE ChiTensor::cmodel)
             add_test(NAME cmodel.${module} COMMAND test_${module})

@@ -62,7 +62,7 @@ The old empty client directories remain only as migration placeholders. They mus
 
 ## 4. Implementation slices
 
-The first implementation phase follows complete contracts along one vertical path. It implements device generations, dispatch admission, authorized scratchpad access, the shared clean-cache lease and page-table translation. CT-M and HBM remain independent pure kernels. The next phase adds a direct backing-store path and LSU range coalescing. DMA and ordering are added only after those contracts have tests.
+The first implementation phase follows complete contracts along one vertical path. It implements device generations, dispatch admission, authorized scratchpad access, the shared clean-cache lease, page-table translation, a direct backing-store path, LSU range transfers and a generation-bound DMA descriptor. CT-M and HBM remain independent pure kernels. Ordering, queue admission and multi-die recovery follow after these contracts.
 
 Each implementation phase must add a public contract, a deterministic unit test and a negative test. A module is not considered implemented because its directory exists or because a performance estimate passes.
 

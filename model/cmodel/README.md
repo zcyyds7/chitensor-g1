@@ -15,7 +15,7 @@ model/cmodel/
 ├── DESIGN.md / DESIGN.zh-CN.md
 ├── include/chitensor/                  status.h, device.h, dispatch.h,
 │                                      scratchpad.h, cache.h, mmu.h, inference.h,
-│                                      ctm.h, hbm.h
+│                                      ctm.h, hbm.h, dma.h
 ├── src/
 │   ├── device/
 │   ├── dispatch/
@@ -35,14 +35,14 @@ model/cmodel/
 │   │   ├── ordering/
 │   │   ├── direct/                       direct.c
 │   │   └── hbm/                         map.c
-│   ├── dma/
+│   ├── dma/                            dma.c
 │   ├── sync/
 │   ├── fabric/
 │   └── ras/
 └── tests/                              check.h, test_*.c
 ```
 
-The first implementation phase contains complete contracts for device generations, dispatch admission, scratchpad ownership, the shared cache lease, page-table translation, inference submission validation, matrix execution and HBM mapping. The remaining leaves reserve explicitly scoped work. Keep public declarations in `include/chitensor/`, private helpers with their owner and deterministic standalone tests in `tests/`. One CMake target lists every compiled source explicitly. New tests use a separate executable per module.
+The first implementation phase contains complete contracts for device generations, dispatch admission, scratchpad ownership, the shared cache lease, page-table translation, direct memory, LSU range transfers, DMA completion, inference submission validation, matrix execution and HBM mapping. The remaining leaves reserve explicitly scoped work. Keep public declarations in `include/chitensor/`, private helpers with their owner and deterministic standalone tests in `tests/`. One CMake target lists every compiled source explicitly. New tests use a separate executable per module.
 
 | Source path | State and responsibility | First acceptance case |
 |---|---|---|
@@ -61,7 +61,8 @@ The first implementation phase contains complete contracts for device generation
 | `memory/cache` | Shared clean-line metadata, access classes, invalidation and bypass | Read-only lease revoked with a pending fill |
 | `memory/ordering` | Per-address atomics, scopes, acquire/release and fences | Message passing and competing atomic updates |
 | `memory/hbm` | Partition geometry, stripe mapping and backing-store interface | Current six-stack map and range checks |
-| `dma`, `sync` | Transfer descriptors, completion bytes, barriers and event generations | A failed transfer cannot signal success |
+| `dma` | Physical-memory and scratchpad transfer descriptors with completion bytes | A failed transfer cannot signal success |
+| `sync` | Barrier and event generations | A late event is ignored |
 | `fabric`, `ras` | Destination and transaction identity, replay, poison, faults and recovery | Duplicate reply or poisoned read across reset |
 
 ### Data flow and cache policy
@@ -73,7 +74,7 @@ The first implementation phase contains complete contracts for device generation
 
 ### Implementation sequence
 
-Start with device generations, dispatch admission, scratchpad ownership and the shared clean-cache lease. Add common arithmetic, wave state, vector execution and LSU next. Add MMU and a direct memory path before enabling cache replicas. Follow with DMA completion, ordering, queue admission and multi-die fault recovery. A runnable kernel requires all dependencies on its selected path.
+Start with device generations, dispatch admission, scratchpad ownership and the shared clean-cache lease. Add common arithmetic, wave state, vector execution and LSU next. Add MMU and a direct memory path before enabling cache replicas. DMA now transfers one fully validated descriptor between physical memory and scratchpad, with ordering, queue admission and multi-die fault recovery still ahead. A runnable kernel requires all dependencies on its selected path.
 
 ### Public design references
 
@@ -105,6 +106,7 @@ A parent project can call `add_subdirectory(model/cmodel)` and link `ChiTensor::
 | `ct_scratchpad_*` | Caller-owned byte storage, owner and generation | Reads, writes and clears only for the authorized binding |
 | `ct_cache_*` | Caller-owned metadata entries and a lease | Probes and fills clean lines, then rejects fills from revoked leases |
 | `ct_mmu_*` | Caller-owned page entries, address-space request and generation | Translates authorized pages and rejects stale or overflowing ranges |
+| `ct_dma_*` | Caller-owned scratchpad, physical-memory backend and one generation-bound descriptor | Transfers one range and reports all bytes or zero bytes after backend failure |
 
 For CT-M, assemble the word from little-endian bytes before passing it to C. Inputs use K-major signed bytes. Accumulation wraps modulo 2³² and stores use little-endian 32-bit words. Only slot 0 exists in G0. The pilot opcodes and fields are listed in [ctm.yaml](../../arch/isa/ctm.yaml).
 
@@ -112,6 +114,6 @@ HBM uses the smallest usable prefix across all stacks and equal 256-byte-aligned
 
 ## 4. Verification and change rules
 
-CTest checks overflow, little-endian stores, reset, unequal stack capacities, partition tails, invalid ranges and all six columns for 65,536 rows. From the project root, `python verification/directed/ctm.py` additionally compares C to an independent Python calculation and replays transactions in SystemVerilog. Only CT-M has RTL replay today.
+CTest checks overflow, little-endian stores, reset, unequal stack capacities, partition tails, invalid ranges, DMA ownership and backend failures, and all six columns for 65,536 rows. From the project root, `python verification/directed/ctm.py` additionally compares C to an independent Python calculation and replays transactions in SystemVerilog. Only CT-M has RTL replay today.
 
 For every behavior change, update the governing YAML and both language editions, test at least one valid and one rejected case, and rerun the standalone model plus affected RTL comparisons. Keep the reference independent of pipeline stages, arbitration order and internal RTL signals. Record the first mismatching instruction, input bytes, pre-state, output and random seed when a comparison fails.
