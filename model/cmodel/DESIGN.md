@@ -58,11 +58,12 @@ The old empty client directories remain only as migration placeholders. They mus
 - A device owns the current generation. Contexts, dispatch reservations, scratchpad bindings and cache leases carry that generation.
 - A scratchpad owns a byte span and one owner token. Rebinding does not erase bytes. The caller must clear a span before assigning it to another owner.
 - The cache model stores metadata only. The backing store remains in the memory-system adapter. A clean line can be shared by several access classes, but a revoked lease cannot fill a line.
+- The ordering table stores caller-defined scalar cells and visibility sequences. An acquire observation synchronizes only with a release whose scope it covers.
 - HBM mapping returns one contiguous fragment at a time. It never performs a data copy and never changes the mapping during an operation.
 
 ## 4. Implementation slices
 
-The first implementation phase follows complete contracts along one vertical path. It implements device generations, dispatch admission, authorized scratchpad access, the shared clean-cache lease, page-table translation, a direct backing-store path, LSU range transfers and a generation-bound DMA descriptor. CT-M and HBM remain independent pure kernels. Ordering, queue admission and multi-die recovery follow after these contracts.
+The first implementation phase follows complete contracts along one vertical path. It implements device generations, dispatch admission, authorized scratchpad access, the shared clean-cache lease, page-table translation, a direct backing-store path, LSU range transfers, a generation-bound DMA descriptor and scalar memory ordering. CT-M and HBM remain independent pure kernels. Queue admission and multi-die recovery follow after these contracts.
 
 Each implementation phase must add a public contract, a deterministic unit test and a negative test. A module is not considered implemented because its directory exists or because a performance estimate passes.
 
