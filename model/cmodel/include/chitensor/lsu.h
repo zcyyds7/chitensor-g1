@@ -38,9 +38,12 @@ enum ct_status ct_lsu_init(struct ct_lsu *lsu, const struct ct_mmu *mmu,
                            const struct ct_memory_backend *backend,
                            uint32_t generation);
 
-/* All active bytes are translated and permission checked before the first
- * backend callback. A validation failure therefore has no memory side effect.
- * Backend failure may report bytes committed by earlier successful fragments. */
+/* Load requires CT_MMU_ACCESS_READ and store requires CT_MMU_ACCESS_WRITE.
+ * A nonempty range may end at UINT64_MAX. The request must be valid even
+ * when every byte is disabled. All active bytes are translated and checked
+ * before the first backend callback. A validation or preflight failure leaves
+ * memory, the destination and the result unchanged. Backend failure may
+ * report bytes committed by earlier successful fragments. */
 enum ct_status ct_lsu_load(const struct ct_lsu *lsu, const struct ct_lsu_op *op,
                            void *destination, struct ct_lsu_result *result);
 enum ct_status ct_lsu_store(const struct ct_lsu *lsu, const struct ct_lsu_op *op,

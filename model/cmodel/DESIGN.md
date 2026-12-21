@@ -20,7 +20,8 @@ device
       └─ isa
           └─ compute/{wave,scalar,vector,matrix,lsu}
 compute/{scalar,vector,matrix} -> compute/numeric
-compute/lsu -> memory/{scratchpad,mmu,cache,ordering}
+compute/lsu -> memory/{mmu,direct}
+inference -> submission validation
 memory/cache -> fabric -> memory/hbm
 dma -> memory/{scratchpad,cache} and fabric
 sync -> memory/ordering
@@ -31,11 +32,12 @@ ras -> device and fabric
 |---|---|---|---|
 | `device` | Device capabilities, online state and reset generation | Common status types | Initialize, reset and generation check |
 | `dispatch` | Workgroup admission and resource reservations | `device` generation | Reject an over-limit reservation without changing counters |
+| `inference` | Submission and tensor descriptor validation | Common status types | Reject invalid weight shards and KV cache descriptors |
 | `isa` | Shared decode and feature checks once more than one instruction family exists | Architecture schemas | Illegal encoding has no side effect |
 | `compute/wave` | PC, active mask, registers and reconvergence | `isa`, `numeric` | Inactive lanes cannot commit |
 | `compute/scalar`, `compute/vector` | Uniform and lane-wise operations | `wave`, `numeric`, LSU | Masked arithmetic and shuffle |
 | `compute/matrix` | Tile state, accumulation and stores | `numeric`, scratchpad | CT-M integer pilot |
-| `compute/lsu` | Coalesced ranges and access faults | MMU, scratchpad, cache, ordering | Masked cross-page access |
+| `compute/lsu` | Coalesced ranges and access faults | MMU, direct backend | Masked cross-page access |
 | `compute/numeric` | Format conversion, rounding and exceptions | Architecture schemas | Boundary and overflow vectors |
 | `memory/scratchpad` | Explicit workgroup-owned bytes | Common status types | Authorized read and write |
 | `memory/cache` | Clean-line metadata, client classes and lease invalidation | Device generation | Shared line hit and revocation |
@@ -50,8 +52,6 @@ ras -> device and fabric
 
 `L1I`, `L1S` and `L1V` are access classes in `memory/cache`. They are not separate implementations. An L2 is another cache instance with a different scope and capacity. This keeps line identity, lease invalidation and reset handling in one place while still allowing independent client policies later.
 
-The old empty client directories remain only as migration placeholders. They must stay empty and are not module boundaries.
-
 ## 3. State and data ownership
 
 - Public structs are caller-owned. The model never allocates hidden device or cache state.
@@ -63,7 +63,7 @@ The old empty client directories remain only as migration placeholders. They mus
 
 ## 4. Implementation slices
 
-The first implementation phase follows complete contracts along one vertical path. It implements device generations, dispatch admission, authorized scratchpad access, the shared clean-cache lease, page-table translation, a direct backing-store path, LSU range transfers, a generation-bound DMA descriptor and scalar memory ordering. CT-M and HBM remain independent pure kernels. Queue admission and multi-die recovery follow after these contracts.
+Admission, memory access, DMA and memory ordering can be tested separately. The LSU checks that the access type matches the load or store. Range checks use the last byte of a nonempty range. All enabled bytes are validated across pages before any backend call. If a later backend call fails, earlier fragments remain committed. Inference validation, CT-M and HBM mapping are individually callable. Full instruction execution, queue scheduling and multi-die recovery remain open.
 
 Each implementation phase must add a public contract, a deterministic unit test and a negative test. A module is not considered implemented because its directory exists or because a performance estimate passes.
 

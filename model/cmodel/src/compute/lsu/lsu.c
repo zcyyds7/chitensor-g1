@@ -13,11 +13,14 @@ static bool valid_lsu(const struct ct_lsu *lsu) {
 static enum ct_status validate_op(const struct ct_lsu *lsu,
                                   const struct ct_lsu_op *op,
                                   const void *buffer,
-                                  const struct ct_lsu_result *result) {
+                                  const struct ct_lsu_result *result,
+                                  enum ct_mmu_access access) {
     if (!valid_lsu(lsu) || !op || !result || op->generation == 0 ||
         op->generation != lsu->generation || op->length == 0 ||
-        op->length > UINT64_MAX - op->virtual_address ||
-        op->length > SIZE_MAX || !buffer) {
+        op->length - 1 > UINT64_MAX - op->virtual_address ||
+        op->length > SIZE_MAX || !buffer || op->request.access != access ||
+        (op->request.mode != CT_MMU_MODE_USER &&
+         op->request.mode != CT_MMU_MODE_PRIVILEGED)) {
         return CT_STATUS_INVALID_ARGUMENT;
     }
     return CT_STATUS_OK;
@@ -162,7 +165,8 @@ enum ct_status ct_lsu_init(struct ct_lsu *lsu, const struct ct_mmu *mmu,
 
 enum ct_status ct_lsu_load(const struct ct_lsu *lsu, const struct ct_lsu_op *op,
                            void *destination, struct ct_lsu_result *result) {
-    enum ct_status status = validate_op(lsu, op, destination, result);
+    enum ct_status status = validate_op(lsu, op, destination, result,
+                                        CT_MMU_ACCESS_READ);
     if (status != CT_STATUS_OK) {
         return status;
     }
@@ -171,7 +175,8 @@ enum ct_status ct_lsu_load(const struct ct_lsu *lsu, const struct ct_lsu_op *op,
 
 enum ct_status ct_lsu_store(const struct ct_lsu *lsu, const struct ct_lsu_op *op,
                             const void *source, struct ct_lsu_result *result) {
-    enum ct_status status = validate_op(lsu, op, source, result);
+    enum ct_status status = validate_op(lsu, op, source, result,
+                                        CT_MMU_ACCESS_WRITE);
     if (status != CT_STATUS_OK) {
         return status;
     }

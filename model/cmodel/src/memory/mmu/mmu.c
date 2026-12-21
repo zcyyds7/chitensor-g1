@@ -3,11 +3,6 @@
 
 #include <limits.h>
 
-static bool valid_request(const struct ct_mmu_request *request) {
-    return request && request->mode <= CT_MMU_MODE_PRIVILEGED &&
-           request->access <= CT_MMU_ACCESS_EXECUTE;
-}
-
 static uint8_t required_permission(enum ct_mmu_access access) {
     switch (access) {
     case CT_MMU_ACCESS_READ:
@@ -18,6 +13,12 @@ static uint8_t required_permission(enum ct_mmu_access access) {
         return CT_MMU_PERM_EXECUTE;
     }
     return 0;
+}
+
+static bool valid_request(const struct ct_mmu_request *request) {
+    return request && (request->mode == CT_MMU_MODE_USER ||
+                       request->mode == CT_MMU_MODE_PRIVILEGED) &&
+           required_permission(request->access) != 0;
 }
 
 static bool valid_table(const struct ct_mmu *mmu) {
@@ -125,11 +126,11 @@ enum ct_status ct_mmu_check_range(const struct ct_mmu *mmu,
     if (generation != mmu->generation) {
         return CT_STATUS_STALE_GENERATION;
     }
-    if (length == 0 || length > UINT64_MAX - virtual_address) {
+    if (length == 0 || length - 1 > UINT64_MAX - virtual_address) {
         return CT_STATUS_BOUNDS;
     }
     uint64_t current = virtual_address;
-    const uint64_t end = virtual_address + length - 1;
+    const uint64_t end_page = (virtual_address + (length - 1)) >> CT_MMU_PAGE_SHIFT;
     while (true) {
         struct ct_mmu_translation ignored;
         enum ct_status status = ct_mmu_translate(mmu, current, request,
@@ -137,14 +138,11 @@ enum ct_status ct_mmu_check_range(const struct ct_mmu *mmu,
         if (status != CT_STATUS_OK) {
             return status;
         }
-        const uint64_t next_page = (current >> CT_MMU_PAGE_SHIFT) + 1;
-        if (next_page > (end >> CT_MMU_PAGE_SHIFT)) {
+        const uint64_t current_page = current >> CT_MMU_PAGE_SHIFT;
+        if (current_page == end_page) {
             return CT_STATUS_OK;
         }
-        if (next_page > UINT64_MAX >> CT_MMU_PAGE_SHIFT) {
-            return CT_STATUS_BOUNDS;
-        }
-        current = next_page << CT_MMU_PAGE_SHIFT;
+        current = (current_page + 1) << CT_MMU_PAGE_SHIFT;
     }
 }
 

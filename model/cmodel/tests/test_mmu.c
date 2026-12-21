@@ -12,6 +12,13 @@ int main(void) {
          .valid = 1},
         {.virtual_page = 0x300, .physical_page = 0x400, .asid = 3,
          .permissions = CT_MMU_PERM_EXECUTE, .user = 0, .valid = 1},
+        {.virtual_page = (UINT64_MAX >> CT_MMU_PAGE_SHIFT) - 1,
+         .physical_page = 0x500, .asid = 3,
+         .permissions = CT_MMU_PERM_READ | CT_MMU_PERM_EXECUTE, .user = 1,
+         .valid = 1},
+        {.virtual_page = UINT64_MAX >> CT_MMU_PAGE_SHIFT,
+         .physical_page = UINT64_MAX >> CT_MMU_PAGE_SHIFT, .asid = 3,
+         .permissions = CT_MMU_PERM_READ, .user = 1, .valid = 1},
     };
     struct ct_mmu mmu;
     CHECK(ct_mmu_init(&mmu, entries, sizeof(entries) / sizeof(entries[0]), 5) ==
@@ -46,10 +53,43 @@ int main(void) {
     CHECK(ct_mmu_translate(&mmu, UINT64_C(0x300) << 12, &privileged_execute, 5,
                            &translation) == CT_STATUS_OK);
 
+    const uint64_t mapped_address = UINT64_C(0x100) << CT_MMU_PAGE_SHIFT;
+    unchanged = translation;
+    struct ct_mmu_request invalid = user_read;
+    const enum ct_mmu_access invalid_accesses[] = {
+        (enum ct_mmu_access)-1, (enum ct_mmu_access)(CT_MMU_ACCESS_EXECUTE + 1),
+    };
+    for (size_t i = 0; i < sizeof(invalid_accesses) / sizeof(invalid_accesses[0]);
+         ++i) {
+        invalid.access = invalid_accesses[i];
+        CHECK(ct_mmu_translate(&mmu, mapped_address, &invalid, 5,
+                               &translation) == CT_STATUS_INVALID_ARGUMENT);
+        CHECK(translation.physical_address == unchanged.physical_address);
+        CHECK(ct_mmu_check_range(&mmu, mapped_address, 1, &invalid, 5) ==
+              CT_STATUS_INVALID_ARGUMENT);
+    }
+    invalid = user_read;
+    invalid.mode = (enum ct_mmu_mode)-1;
+    CHECK(ct_mmu_translate(&mmu, mapped_address, &invalid, 5, &translation) ==
+          CT_STATUS_INVALID_ARGUMENT);
+    CHECK(translation.physical_address == unchanged.physical_address);
+    CHECK(ct_mmu_check_range(&mmu, mapped_address, 1, &invalid, 5) ==
+          CT_STATUS_INVALID_ARGUMENT);
+
     CHECK(ct_mmu_check_range(&mmu, (UINT64_C(0x100) << 12) + 4090, 20,
                              &user_read, 5) == CT_STATUS_OK);
     CHECK(ct_mmu_check_range(&mmu, (UINT64_C(0x100) << 12) + 4090, 5000,
                              &user_read, 5) == CT_STATUS_NOT_FOUND);
+    CHECK(ct_mmu_translate(&mmu, UINT64_MAX, &user_read, 5, &translation) ==
+          CT_STATUS_OK);
+    CHECK(translation.physical_address == UINT64_MAX);
+    CHECK(ct_mmu_check_range(&mmu, UINT64_MAX, 1, &user_read, 5) == CT_STATUS_OK);
+    CHECK(ct_mmu_check_range(&mmu, UINT64_MAX - CT_MMU_PAGE_BYTES,
+                             CT_MMU_PAGE_BYTES + 1, &user_read, 5) ==
+          CT_STATUS_OK);
+    CHECK(ct_mmu_check_range(&mmu, UINT64_MAX - CT_MMU_PAGE_BYTES,
+                             CT_MMU_PAGE_BYTES + 1, &execute, 5) ==
+          CT_STATUS_PERMISSION);
     CHECK(ct_mmu_check_range(&mmu, UINT64_MAX - 2, 4, &user_read, 5) ==
           CT_STATUS_BOUNDS);
     CHECK(ct_mmu_translate(&mmu, 0, &user_read, 4, &translation) ==
