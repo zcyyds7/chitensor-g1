@@ -26,6 +26,8 @@ else()
 endif()
 
 if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
+    add_executable(hbm_burst examples/hbm_burst.c)
+    target_link_libraries(hbm_burst PRIVATE ChiTensor::cmodel)
     include(CTest)
     if(BUILD_TESTING)
         foreach(module IN ITEMS device dispatch scratchpad cache mmu context ctm hbm memory lsu inference dma ordering)

@@ -10,8 +10,13 @@ Thank you for helping build an open GPU architecture that can be inspected, test
 
 - Read the [architecture specification](SPEC.md) and the [C-model design contract](model/cmodel/DESIGN.md).
 - Run `python scripts/ci/check_plan.py` and the C-model tests before changing behavior.
-- Look for an issue tagged `good first issue`, or open a design issue before starting a large module.
+- You can [submit an experiment](https://github.com/zcyyds7/chitensor-g1/issues/new?template=workload.yml) without a patch. For a new module, discuss its interface in [Discussions](https://github.com/zcyyds7/chitensor-g1/discussions) first.
 - Keep private PDKs, licensed IP, mask data, credentials, signed release artifacts and foundry material out of this repository.
+
+## Two places to start
+
+- **Memory mapping.** Build [hbm_burst](model/cmodel/examples/hbm_burst.c) using the [quick start](README.md). Compare `./hbm_burst 4096 0` and `./hbm_burst 4096 256`. Find a different pitch where moving one stripe changes the busiest stack. Include both outputs and explain the change using the [mapping formula](docs/02-memory.md).
+- **RTL verification.** Extend [the CT-M vectors](verification/directed/ctm.py) with a rejected ADD between a valid INIT and STORE. Check that STORE still returns the previous tile in C and RTL. Run `python verification/directed/ctm.py` with Icarus Verilog installed.
 
 ## Contribution rules
 

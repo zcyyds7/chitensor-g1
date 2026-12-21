@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 304" width="1000" height="304" font-family="DejaVu Sans, Arial, sans-serif">
+<title>ChiTensor G1 · 32 stripe requests per experiment, starting at byte 0</title>
+<rect width="1000" height="304" fill="#101d30" rx="14"/>
+<path stroke="#40506a" d="M500 26V278"/>
+<g transform="translate(0 0)" fill="#f5f8ff">
+<text x="34" y="50" font-weight="bold" font-size="29">4096 B</text>
+<text x="464" y="49" text-anchor="end" fill="#ffb581" font-size="21">max 12 / 32</text>
+<path stroke="#60708b" d="M34 244H466"/>
+<g text-anchor="middle" font-size="21" transform="translate(70 0)">
+<text y="278" fill="#c0cede">S0</text>
+<text y="88" font-weight="bold">12</text>
+<rect x="-23" y="232" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="220" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="208" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="196" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="184" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="172" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="160" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="148" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="136" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="124" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="112" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="100" width="46" height="10" rx="2" fill="#ffb581"/>
+</g>
+<g text-anchor="middle" font-size="21" transform="translate(142 0)">
+<text y="278" fill="#c0cede">S1</text>
+<text y="172" font-weight="bold">5</text>
+<rect x="-23" y="232" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="220" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="208" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="196" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="184" width="46" height="10" rx="2" fill="#ffb581"/>
+</g>
+<g text-anchor="middle" font-size="21" transform="translate(214 0)">
+<text y="278" fill="#c0cede">S2</text>
+<text y="232" font-weight="bold">0</text>
+</g>
+<g text-anchor="middle" font-size="21" transform="translate(286 0)">
+<text y="278" fill="#c0cede">S3</text>
+<text y="112" font-weight="bold">10</text>
+<rect x="-23" y="232" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="220" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="208" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="196" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="184" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="172" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="160" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="148" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="136" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="124" width="46" height="10" rx="2" fill="#ffb581"/>
+</g>
+<g text-anchor="middle" font-size="21" transform="translate(358 0)">
+<text y="278" fill="#c0cede">S4</text>
+<text y="172" font-weight="bold">5</text>
+<rect x="-23" y="232" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="220" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="208" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="196" width="46" height="10" rx="2" fill="#ffb581"/>
+<rect x="-23" y="184" width="46" height="10" rx="2" fill="#ffb581"/>
+</g>
+<g text-anchor="middle" font-size="21" transform="translate(430 0)">
+<text y="278" fill="#c0cede">S5</text>
+<text y="232" font-weight="bold">0</text>
+</g>
+</g>
+<g transform="translate(500 0)" fill="#f5f8ff">
+<text x="34" y="50" font-weight="bold" font-size="29">4352 B</text>
+<text x="464" y="49" text-anchor="end" fill="#53dbc2" font-size="21">max 6 / 32</text>
+<path stroke="#60708b" d="M34 244H466"/>
+<g text-anchor="middle" font-size="21" transform="translate(70 0)">
+<text y="278" fill="#c0cede">S0</text>
+<text y="184" font-weight="bold">4</text>
+<rect x="-23" y="232" width="46" height="10" rx="2" fill="#53dbc2"/>
+<rect x="-23" y="220" width="46" height="10" rx="2" fill="#53dbc2"/>
+<rect x="-23" y="208" width="46" height="10" rx="2" fill="#53dbc2"/>
+<rect x="-23" y="196" width="46" height="10" rx="2" fill="#53dbc2"/>
+</g>
+<g text-anchor="middle" font-size="21" transform="translate(142 0)">
+<text y="278" fill="#c0cede">S1</text>
+<text y="172" font-weight="bold">5</text>
+<rect x="-23" y="232" width="46" height="10" rx="2" fill="#53dbc2"/>
+<rect x="-23" y="220" width="46" height="10" rx="2" fill="#53dbc2"/>
+<rect x="-23" y="208" width="46" height="10" rx="2" fill="#53dbc2"/>
+<rect x="-23" y="196" width="46" height="10" rx="2" fill="#53dbc2"/>
+<rect x="-23" y="184" width="46" height="10" rx="2" fill="#53dbc2"/>
+</g>
+<g text-anchor="middle" font-size="21" transform="translate(214 0)">
+<text y="278" fill="#c0cede">S2</text>
+<text y="160" font-weight="bold">6</text>
+<rect x="-23" y="232" width="46" height="10" rx="2" fill="#53dbc2"/>
+<rect x="-23" y="220" width="46" height="10" rx="2" fill="#53dbc2"/>
+<rect x="-23" y="208" width="46" height="10" rx="2" fill="#53dbc2"/>
+<rect x="-23" y="196" width="46" height="10" rx="2" fill="#53dbc2"/>
+<rect x="-23" y="184" width="46" height="10" rx="2" fill="#53dbc2"/>
+<rect x="-23" y="172" width="46" height="10" rx="2" fill="#53dbc2"/>
+</g>
+<g text-anchor="middle" font-size="21" transform="translate(286 0)">
+<text y="278" fill="#c0cede">S3</text>
+<text y="160" font-weight="bold">6</text>
+<rect x="-23" y="232" width="46" height="10" rx="2" fill="#53dbc2"/>
+<rect x="-23" y="220" width="46" height="10" rx="2" fill="#53dbc2"/>
+<rect x="-23" y="208" width="46" height="10" rx="2" fill="#53dbc2"/>
+<rect x="-23" y="196" width="46" height="10" rx="2" fill="#53dbc2"/>
+<rect x="-23" y="184" width="46" height="10" rx="2" fill="#53dbc2"/>
+<rect x="-23" y="172" width="46" height="10" rx="2" fill="#53dbc2"/>
+</g>
+<g text-anchor="middle" font-size="21" transform="translate(358 0)">
+<text y="278" fill="#c0cede">S4</text>
+<text y="160" font-weight="bold">6</text>
+<rect x="-23" y="232" width="46" height="10" rx="2" fill="#53dbc2"/>
+<rect x="-23" y="220" width="46" height="10" rx="2" fill="#53dbc2"/>
+<rect x="-23" y="208" width="46" height="10" rx="2" fill="#53dbc2"/>
+<rect x="-23" y="196" width="46" height="10" rx="2" fill="#53dbc2"/>
+<rect x="-23" y="184" width="46" height="10" rx="2" fill="#53dbc2"/>
+<rect x="-23" y="172" width="46" height="10" rx="2" fill="#53dbc2"/>
+</g>
+<g text-anchor="middle" font-size="21" transform="translate(430 0)">
+<text y="278" fill="#c0cede">S5</text>
+<text y="172" font-weight="bold">5</text>
+<rect x="-23" y="232" width="46" height="10" rx="2" fill="#53dbc2"/>
+<rect x="-23" y="220" width="46" height="10" rx="2" fill="#53dbc2"/>
+<rect x="-23" y="208" width="46" height="10" rx="2" fill="#53dbc2"/>
+<rect x="-23" y="196" width="46" height="10" rx="2" fill="#53dbc2"/>
+<rect x="-23" y="184" width="46" height="10" rx="2" fill="#53dbc2"/>
+</g>
+</g>
+</svg>

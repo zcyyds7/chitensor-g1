@@ -4,7 +4,7 @@
 
 [Project](../../README.md) · [Architecture](../../SPEC.md) · [CT-M](../../docs/01-compute.md) · [HBM](../../docs/02-memory.md) · [Design](DESIGN.md)
 
-The C11 library defines observable behavior for the G0 integer matrix unit and the G1 physical address mapper. Each call operates on caller-owned state. Timing, queues, virtual address translation and storage backends belong to their respective simulators.
+The C11 library models reset, dispatch, matrix arithmetic, memory access and DMA. It also validates inference submissions. The caller owns state and storage. An MMU translates addresses, and the direct backend can use a caller-supplied byte array. Timing and bandwidth belong to performance studies.
 
 ## 1. Module map
 
@@ -15,10 +15,12 @@ model/cmodel/
 ├── DESIGN.md / DESIGN.zh-CN.md
 ├── include/chitensor/                  status.h, device.h, dispatch.h,
 │                                      scratchpad.h, cache.h, mmu.h, inference.h,
-│                                      ctm.h, hbm.h, dma.h, ordering.h
+│                                      ctm.h, hbm.h, dma.h, ordering.h,
+│                                      memory.h, lsu.h
+├── examples/                           hbm_burst.c
 ├── src/
-│   ├── device/
-│   ├── dispatch/
+│   ├── device/                        device.c
+│   ├── dispatch/                      dispatch.c
 │   ├── isa/
 │   ├── compute/
 │   │   ├── wave/
@@ -26,14 +28,14 @@ model/cmodel/
 │   │   ├── vector/
 │   │   ├── matrix/                      ctm.c
 │   │   ├── numeric/
-│   │   └── lsu/
+│   │   └── lsu/                        lsu.c
 │   ├── inference/                       contract.c
 │   ├── memory/
-│   │   ├── scratchpad/
+│   │   ├── scratchpad/                  scratchpad.c
 │   │   ├── cache/                       cache.c
-│   │   ├── mmu/
+│   │   ├── mmu/                         mmu.c
 │   │   ├── ordering/                    ordering.c
-│   │   ├── direct/                       direct.c
+│   │   ├── direct/                      direct.c
 │   │   └── hbm/                         map.c
 │   ├── dma/                            dma.c
 │   ├── sync/
@@ -74,7 +76,7 @@ The first implementation phase contains complete contracts for device generation
 
 ### Implementation sequence
 
-Start with device generations, dispatch admission, scratchpad ownership and the shared clean-cache lease. Add common arithmetic, wave state, vector execution and LSU next. Add MMU and a direct memory path before enabling cache replicas. DMA transfers one fully validated descriptor between physical memory and scratchpad. Ordering now records compatible release/acquire observations and atomic updates. Queue admission and multi-die fault recovery remain ahead. A runnable kernel requires all dependencies on its selected path.
+The LSU can access direct storage through the MMU. DMA moves data between physical memory and scratchpad. The ordering model records atomic updates and compatible release/acquire events. Inference currently stops at submission validation. Numeric conversion, wave and vector execution, queue management and multi-die recovery remain open.
 
 ### Public design references
 
@@ -106,6 +108,9 @@ A parent project can call `add_subdirectory(model/cmodel)` and link `ChiTensor::
 | `ct_scratchpad_*` | Caller-owned byte storage, owner and generation | Reads, writes and clears only for the authorized binding |
 | `ct_cache_*` | Caller-owned metadata entries and a lease | Probes and fills clean lines, then rejects fills from revoked leases |
 | `ct_mmu_*` | Caller-owned page entries, address-space request and generation | Translates authorized pages and rejects stale or overflowing ranges |
+| `ct_linear_memory_*` | Caller-owned byte array and capacity | Physical reads and writes with byte write masks |
+| `ct_lsu_load`, `ct_lsu_store` | Virtual range, mask and permissions | Loads require READ and stores require WRITE. Preflight checks all enabled bytes. A backend error reports bytes already transferred |
+| `ct_inference_validate_*` | Tensor, operator, DMA, weight shard and KV cache descriptors | Validates a submission without executing operators |
 | `ct_dma_*` | Caller-owned scratchpad, physical-memory backend and one generation-bound descriptor | Transfers one range and reports all bytes or zero bytes after backend failure |
 | `ct_ordering_*` | Caller-owned address cells, memory order, scope and generation | Records scalar atomic updates, release/acquire observations and fences |
 
@@ -115,6 +120,6 @@ HBM uses the smallest usable prefix across all stacks and equal 256-byte-aligned
 
 ## 4. Verification and change rules
 
-CTest checks overflow, little-endian stores, reset, unequal stack capacities, partition tails, invalid ranges, DMA ownership, backend failures, ordering scopes and generation reset, and all six columns for 65,536 rows. From the project root, `python verification/directed/ctm.py` additionally compares C to an independent Python calculation and replays transactions in SystemVerilog. Only CT-M has RTL replay today.
+CTest checks overflow, little-endian stores, reset, unequal stack capacities, partition tails, invalid ranges, DMA ownership, backend failures, ordering scopes and generation reset, and all six columns for 65,536 rows. From the project root, `python verification/directed/ctm.py --c-only` compares C to an independent Python calculation. Omit `--c-only` to also replay transactions in SystemVerilog using Icarus Verilog. Only CT-M has RTL replay today.
 
 For every behavior change, update the governing YAML and both language editions, test at least one valid and one rejected case, and rerun the standalone model plus affected RTL comparisons. Keep the reference independent of pipeline stages, arbitration order and internal RTL signals. Record the first mismatching instruction, input bytes, pre-state, output and random seed when a comparison fails.

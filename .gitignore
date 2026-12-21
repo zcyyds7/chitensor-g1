@@ -1,4 +1,6 @@
 # Build and simulation outputs
+/hbm_burst
+/hbm_burst.exe
 build/
 # Keep the planned script-build placeholder in version control
 !scripts/build/

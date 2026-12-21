@@ -115,6 +115,8 @@ def run(args, cwd):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--zig", action="store_true", help="use python -m ziglang cc")
+    parser.add_argument("--c-only", action="store_true",
+                        help="compare C against Python without requiring the RTL simulator")
     parser.add_argument("--iverilog-bin", type=Path, help="directory containing iverilog and vvp")
     parser.add_argument("--generate", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args()
@@ -132,6 +134,8 @@ def main():
              "-o", lib], ROOT)
         # A child owns the DLL so Windows can release it before temporary cleanup.
         run([sys.executable, Path(__file__).resolve(), "--generate", lib], work)
+        if args.c_only:
+            return
         run([tools / "iverilog", "-g2012", "-Wall", "-s", "ctm_tb", "-o", work / "sim",
              "rtl/compute/matrix/ctm_g0.sv", "verification/directed/ctm_tb.sv"], ROOT)
         run([tools / "vvp", "sim"], work)

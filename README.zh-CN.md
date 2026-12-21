@@ -2,103 +2,65 @@
 
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
-**开源 GPU 架构 · 可执行 C-model · 可复现工程证据**
+[![CI](https://github.com/zcyyds7/chitensor-g1/actions/workflows/ci.yml/badge.svg)](https://github.com/zcyyds7/chitensor-g1/actions/workflows/ci.yml) · [English](README.md) · [架构规格](SPEC.zh-CN.md) · [C-model 指南](model/cmodel/README.zh-CN.md) · [研制计划](docs/00-overview.zh-CN.md) · [Apache-2.0](LICENSE)
 
-作者联系方式：`740033240@qq.com`
+**ChiTensor G1 是面向通用并行计算和人工智能的开源 GPU 架构。** 在普通电脑上就能运行 C11 内存模型，也可以用 C、Python 和 SystemVerilog 交叉验证 INT8 矩阵运算。无需 GPU 或厂商提供的开发套件。
 
-[English](README.md) · [C-model 指南](model/cmodel/README.zh-CN.md) · [贡献指南](CONTRIBUTING.md) · [开发路线](docs/00-overview.zh-CN.md)
+## 每行多留 256 字节，访存会更均匀吗？
 
-[![CI](https://github.com/zcyyds7/chitensor-g1/actions/workflows/ci.yml/badge.svg)](https://github.com/zcyyds7/chitensor-g1/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Language](https://img.shields.io/badge/model-C11-orange.svg)](model/cmodel/README.zh-CN.md)
-[![Stage](https://img.shields.io/badge/stage-M0%20design%20review-purple.svg)](docs/00-overview.zh-CN.md)
+从地址 0 开始，连续读取 32 行数据，每行读一个 256 字节的条带。相邻两行的起始地址相差 4096 字节时，六堆 HBM 中有两堆完全没有收到请求。把行距增加到 4352 字节后，每堆收到 4 到 6 次请求。
 
-> **让 GPU 的想法走出 PPT，变成别人能检查、能运行、能继续改进的工程证据。**
+![六堆 HBM 收到的请求数。行距为 4096 字节时依次为 12、5、0、10、5、0，行距为 4352 字节时依次为 4、5、6、6、6、5。](docs/hbm-burst.svg)
 
-ChiTensor G1 是面向 AI 和 HPC 的开源模块化 GPU 架构项目。我们把架构契约、C 参考模型、性能实验、RTL 原型和验证计划放在同一个仓库里，让贡献者可以从规格中的一条设计决策一路追到测试和实现边界。
+这次调整多占 **6.25%** 的空间。增加行距也可能适得其反。把行距从 65536 字节增加到 65792 字节，最忙的一堆收到的请求反而从 6 次升到 10 次。图中统计的是地址映射结果。要判断实际吞吐量，还需考虑控制器排队、缓存命中和访问时序。
 
-长期愿景很大。我们希望个人工程师、大学实验室和小型硬件团队都能从一颗开放 GPU 开始，验证真实工作负载，制作原型，最终准备出能够交给晶圆厂、封装伙伴或芯片项目评审的可信输入。这个仓库要把这条路做得公开、可复现、可协作。当前项目**还没有**宣称已经流片、完成 PDK 签核或达到产品性能。
+### 运行实验
 
-## 为什么值得参与
-
-- **先写清架构，再谈实现。** 可观察行为先于模块代码确定。
-- **每个判断都配证据。** 模型、否定测试、定向对拍和评审门槛都在仓库里。
-- **全栈共用一份契约。** C-model、RTL、编译器、驱动和验证可以围绕相同的 ISA、内存和错误规则协作。
-- **不同背景的人都能找到入口。** C/Python、RTL、编译器、验证、封装、板卡和 bring-up 工程师可以在清晰边界内并行贡献。
-- **中英文文档同步。** 核心规格和 C-model 指南提供英文与简体中文版本。
-
-## 当前状态
-
-| 领域 | 状态 |
-| --- | --- |
-| 架构 | `0.2.1-draft`，准备 M0 设计评审 |
-| C-model | 已有 device、dispatch、scratchpad、干净缓存租约、MMU、CT-M 和 HBM 映射的 C11 契约 |
-| 验证 | 独立 CTest、严格 C11 编译、24 组 CT-M C/Python 定向对拍 |
-| 性能 | 基于假设的带宽、容量、分块 GEMM 和短窗口争用研究 |
-| 芯片状态 | 尚未完成合格 PDK、物理实现、STA、封装、功耗或晶圆厂签核 |
-
-最后一项是刻意写清楚的。边界越诚实，后续测量和贡献就越有价值。
-
-## 立即运行
+在 Linux 或 macOS 上，只需安装 Git 和 C11 编译器。[示例程序](model/cmodel/examples/hbm_burst.c)直接调用参考库的[地址映射函数](model/cmodel/src/memory/hbm/map.c)。
 
 ```sh
-python scripts/ci/check_plan.py
+git clone https://github.com/zcyyds7/chitensor-g1.git
+cd chitensor-g1
+cc -std=c11 -Imodel/cmodel/include model/cmodel/examples/hbm_burst.c model/cmodel/src/memory/hbm/map.c -o hbm_burst
+./hbm_burst
+```
 
-python model/perf/src/budget.py
-python model/perf/src/budget.py --pitch-study
+试着运行 `./hbm_burst 4352 256`，把起始地址向后移一个条带。第一个参数是行距，第二个是起始偏移，单位均为字节，都须为 256 的整数倍。想看不同起始地址对结果的影响，可以读[覆盖 16,384 个访问窗口的实验](docs/02-memory.zh-CN.md)。
 
+## 现在能运行什么？
+
+| 模块 | 代码与文档 | 当前进展 |
+| --- | --- | --- |
+| 矩阵运算 | [指令编码](arch/isa/ctm.yaml) · [RTL](rtl/compute/matrix/ctm_g0.sv) · [对照测试](verification/directed/ctm.py) | G0 使用有符号 INT8 输入计算 64 × 64 的矩阵块，以 32 位整数累加并写回。测试覆盖复位、非法指令和写入停顿。 |
+| 内存系统 | [C 接口](model/cmodel/include/chitensor) · [测试用例](model/cmodel/tests) | 已实现地址翻译、带掩码的读写、本地存储访问、DMA、缓存元数据、内存访问顺序和 HBM 映射。 |
+| 大模型推理 | [推理请求校验](model/cmodel/src/inference/contract.c) | 能校验预填充和逐词解码阶段的张量布局、权重分片及 KV 缓存描述符。尚不能运行完整大模型。 |
+| G1 架构 | [参数表](arch/params/g1.yaml) · [矩阵乘法性能模型](model/perf/src/budget.py) | 正在评估四颗计算裸片、两颗 I/O 裸片和六堆 HBM 的方案。吞吐量估算给出的是假设条件下的理论上限。 |
+
+G0 用于原型验证。G1 正处于架构评审准备阶段（M0），尚未流片，也没有板卡实测性能数据。
+
+## 构建与验证
+
+在仓库根目录运行以下命令，需要 CMake 3.20 及以上版本和 C11 编译工具链。构建过程也会生成 `hbm_burst`。使用 Visual Studio 构建后，可以在 PowerShell 中运行 `out\cmodel\Release\hbm_burst.exe`。
+
+```sh
 cmake -S model/cmodel -B out/cmodel -DCMAKE_BUILD_TYPE=Release
 cmake --build out/cmodel --config Release
 ctest --test-dir out/cmodel -C Release --output-on-failure
-
-python verification/directed/ctm.py
 ```
 
-需要 Python 3.10+、PyYAML、CMake 3.20+ 和 C11 编译器。RTL 对拍和通用综合还需要 Icarus Verilog 与 Yosys。API、所有权和模块边界见 [C-model 指南](model/cmodel/README.zh-CN.md)。
+运行 Python 实验和 24 组矩阵对照测试时，建议在 Linux 上使用 Python 3.10 及以上版本的虚拟环境，并安装 GCC 或 Clang。
 
-## 可以贡献什么
+```sh
+python -m pip install PyYAML
+python scripts/ci/check_plan.py
+python model/perf/src/budget.py --pitch-study
+python verification/directed/ctm.py --c-only
+```
 
-好的第一笔贡献应该小、可测试，并且连接到公开契约。
+安装 Icarus Verilog 后，运行 `python verification/directed/ctm.py` 即可在 SystemVerilog 中重放同一批测试。运行 `python verification/directed/hbm.py out/cmodel/hbm_burst` 可以比较 C 与 Python 的 HBM 映射结果，核对上图的数据。完整步骤见[自动验证流程](.github/workflows/ci.yml)。
 
-1. 为已有 C-model 模块补一个否定测试。
-2. 实现 LSU 访问合并、直达内存回调或 DMA 完成等预留模块。
-3. 为性能模型加入一个工作负载并写清假设。
-4. 扩展 CT-M RTL 对拍或加入独立参考实现。
-5. 改进编译器、运行时、驱动、FPGA 或板级接口。
-6. 用真实工程证据审查内存、一致性、RAS、DFT、封装和功耗假设。
+## 参与实验
 
-请先阅读[贡献指南](CONTRIBUTING.md)。一个模块只有同时具备公开边界、确定性测试、拒绝输入路径以及中英文同步文档，才算真正完成。
+起始地址只移动一个条带，最忙的 HBM 会不会换成另一堆？欢迎在[实验记录](https://github.com/zcyyds7/chitensor-g1/issues/new?template=workload.yml)中写下行距、两次的起始偏移和每堆的请求数。提交代码前请阅读[贡献指南](CONTRIBUTING.zh-CN.md)。架构问题可以在[讨论区](https://github.com/zcyyds7/chitensor-g1/discussions)交流。
 
-## 目录地图
-
-| 目录 | 职责 |
-| --- | --- |
-| `arch/` | 参数、ISA 编码、内存映射和 schema |
-| `model/cmodel/` | 确定性的架构行为和所有权契约 |
-| `model/perf/` | 带宽、容量、争用和工作负载假设 |
-| `rtl/` | 计算、内存和互连原型 |
-| `verification/` | 定向、形式、协议和独立验证 |
-| `software/` | 编译器、驱动、运行时、固件和工具 |
-| `hw/`、`flows/`、`silicon/` | 封装、板卡、实现、制造和 bring-up 边界 |
-| `third_party/` | 外部工具、IP 来源、版本和许可证清单 |
-
-C-model 不假装自己是周期精确模拟器。架构数值和故障属于参考模型，延迟、仲裁、队列、缓存替换和物理限制属于性能、事务级和 RTL 模型。
-
-## 路线图
-
-- **M0**：冻结可执行架构契约和验收证据。
-- **M1–M3**：扩展 G0 kernel 路径、编译器/运行时边界和 FPGA 原型。
-- **M4–M7**：校准内存、多 die 链路、RAS、DFT、封装和功耗假设。
-- **M8–M10**：只有在输入得到确认后，才进入物理实现、制造测试、bring-up 和产品证据。
-
-里程碑是工程门槛，不是营销承诺。依赖关系和退出条件记录在[开发计划](docs/00-overview.zh-CN.md)里。
-
-## 开源协议
-
-当前仓库的原创文件采用 **Apache License 2.0**。它允许商业使用和修改，要求保留许可证与版权声明，并包含明确的贡献者专利授权。第三方工具、规格、IP 和生成物仍受各自条款约束，加入仓库前必须记录在 `third_party/manifests/`。
-
-详见 [LICENSE](LICENSE) 和 [NOTICE](NOTICE)。这是工程项目，不对芯片行为、性能、非侵权或晶圆厂接收作任何保证。
-
-## 加入建设
-
-如果你关心开放计算、可复现硬件研究，或者想把架构一步步推进到芯片，欢迎用一个具体的判断、测试、工作负载或接口提案开 issue。最有价值的贡献，是让下一次工程决策更容易验证。
+[开源许可证](LICENSE) · [版权声明](NOTICE) · 作者联系方式 `740033240@qq.com`

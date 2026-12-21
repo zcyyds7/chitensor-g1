@@ -1,0 +1,42 @@
+name: Workload experiment · 实验记录
+description: Share a reproducible mapping or matrix experiment · 提交可复现的访存或矩阵实验
+title: "[experiment] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English and Chinese are both welcome. Use public or synthetic inputs only.
+        可使用中文或英文。请使用公开或自行构造的输入，勿上传私有模型、访问凭据或受限资料。
+  - type: input
+    id: revision
+    attributes:
+      label: Revision · 代码版本
+      description: Run git rev-parse --short HEAD or include the commit URL. 填写提交编号或链接。
+    validations:
+      required: true
+  - type: textarea
+    id: commands
+    attributes:
+      label: Commands and inputs · 命令与输入
+      description: For HBM, include pitch and starting offset in bytes. For GEMM, include shape and precision. 请注明行距、偏移或矩阵形状和精度。
+      placeholder: |
+        ./hbm_burst 4096 0
+        ./hbm_burst 4096 256
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Output · 实验结果
+      description: Include both runs. For HBM paste counts for S0 through S5. 请贴出两次实验的结果，访存实验请保留每堆的请求数。
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: observation
+    attributes:
+      label: Observation · 发现
+      description: What changed, and what would you test next? 哪些结果发生了变化？还想验证什么？
+    validations:
+      required: true

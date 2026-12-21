@@ -10,8 +10,13 @@
 
 - 阅读[架构规格](SPEC.zh-CN.md)和 [C-model 设计契约](model/cmodel/DESIGN.zh-CN.md)。
 - 修改行为前先运行 `python scripts/ci/check_plan.py` 和 C-model 测试。
-- 可以寻找带有 `good first issue` 标签的 issue。大型模块开始前，请先开一个设计 issue。
+- 无需修改代码也可以[提交实验记录](https://github.com/zcyyds7/chitensor-g1/issues/new?template=workload.yml)。计划开发新模块时，请先在[讨论区](https://github.com/zcyyds7/chitensor-g1/discussions)说明接口设计。
 - 私有 PDK、授权 IP、掩膜数据、凭据、签名发布物和晶圆厂资料不要放进本仓库。
+
+## 两个适合入手的实验
+
+- **内存映射。** 按照[首页步骤](README.zh-CN.md)编译 [hbm_burst](model/cmodel/examples/hbm_burst.c)，比较 `./hbm_burst 4096 0` 与 `./hbm_burst 4096 256` 的输出。再找一种行距，使起始地址移动一个条带后，收到最多请求的 HBM 换成另一堆。附上两次结果，并用[映射公式](docs/02-memory.zh-CN.md)解释原因。
+- **RTL 验证。** 在 [CT-M 测试程序](verification/directed/ctm.py)中，向一组合法的 INIT 和 STORE 之间插入一条会被拒绝的 ADD，确认 C 模型和 RTL 写回的矩阵仍与 INIT 的结果一致。安装 Icarus Verilog 后运行 `python verification/directed/ctm.py`。
 
 ## 贡献规则
 
