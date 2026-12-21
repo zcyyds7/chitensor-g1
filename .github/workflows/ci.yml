@@ -23,9 +23,21 @@ jobs:
         run: python scripts/ci/check_plan.py
       - name: Run performance model
         run: python model/perf/src/budget.py
+      - name: Run the standalone README example
+        run: |
+          cc -std=c11 -Imodel/cmodel/include model/cmodel/examples/hbm_burst.c model/cmodel/src/memory/hbm/map.c -o hbm_burst
+          ./hbm_burst
       - name: Configure C-model
         run: cmake -S model/cmodel -B out/cmodel -DCMAKE_BUILD_TYPE=Release
       - name: Build C-model
         run: cmake --build out/cmodel --config Release --parallel
       - name: Run C-model tests
         run: ctest --test-dir out/cmodel -C Release --output-on-failure
+      - name: Compare HBM mappings and verify the README figure
+        run: python verification/directed/hbm.py out/cmodel/hbm_burst
+      - name: Install Icarus Verilog
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog
+      - name: Compare CT-M in C, Python and SystemVerilog
+        run: python verification/directed/ctm.py
